@@ -5,3 +5,4 @@ requests==2.31.0
 psycopg2==2.9.5
 XlsxWriter==3.0.9
 Markdown==3.6
+cryptography>=41.0
