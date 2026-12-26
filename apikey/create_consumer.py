@@ -2,11 +2,12 @@ import requests
 import os
 import json
 from fastapi import HTTPException
+from kong_admin import build_kong_admin_url, validate_path_segment
 
 
 def create_consumer(user_id: str):
-    base_url_kong_admin = os.getenv("BASE_URL_KONG_ADMIN")
-    url = f"{base_url_kong_admin}/consumers"
+    validate_path_segment(user_id, "user_id")
+    url = build_kong_admin_url("consumers")
     payload = json.dumps({
         'username': user_id
     })

@@ -3,6 +3,7 @@ import os
 import requests
 from fastapi import HTTPException
 from apikey import create_consumer, apikey
+from kong_admin import build_kong_admin_url
 from typing import List
 
 from pydantic import BaseModel
@@ -11,8 +12,7 @@ class ApikeyListing(BaseModel):
     data: List[apikey.Apikey]
 
 def call_list_apikeys(username: str) -> List[apikey.Apikey]:
-    base_url_kong_admin = os.getenv("BASE_URL_KONG_ADMIN")
-    url = f"{base_url_kong_admin}/consumers/{username}/key-auth"
+    url = build_kong_admin_url("consumers", username, "key-auth")
     r = requests.request("GET", url)
     if r.status_code != 200:
         print(r.text)

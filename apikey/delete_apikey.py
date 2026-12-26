@@ -2,10 +2,10 @@ from acl import acl
 import os
 import requests
 from fastapi import HTTPException
+from kong_admin import build_kong_admin_url
 
 def call_delete_apikey(username: str, apikey_id):
-    base_url_kong_admin = os.getenv("BASE_URL_KONG_ADMIN")
-    url = f"{base_url_kong_admin}/consumers/{username}/key-auth/{apikey_id}"
+    url = build_kong_admin_url("consumers", username, "key-auth", apikey_id)
     r = requests.request("DELETE", url)
     if r.status_code == 404:
         raise HTTPException(status_code=404, detail="apikey doesn't exists or doesn't belong to this user.")

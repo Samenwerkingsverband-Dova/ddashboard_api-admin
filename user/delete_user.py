@@ -6,6 +6,7 @@ from acl import acl
 from fastapi import HTTPException
 import urllib.parse
 from apikey import delete_consumer
+from kong_admin import validate_path_segment
 
 def is_allowed_to_delete_user(acl: acl.ACL, to_delete_user_id: str, user_organisation_id: str):
     if (acl.is_admin == True):
@@ -17,16 +18,16 @@ def is_allowed_to_delete_user(acl: acl.ACL, to_delete_user_id: str, user_organis
 
 def delete_user(acl: acl.ACL, user_id: str):
     user_id = user_id.lower()
+    validate_path_segment(user_id, "user_id")
     user_row = db.get_user(user_id)
-    # Delete all apikeys.
-    delete_consumer.delete_consumer(user_id)
-    
     if not user_row:
         raise HTTPException(status_code=404, detail="user doesn't exist")
     if not is_allowed_to_delete_user(acl, to_delete_user_id=user_id, user_organisation_id=user_row["organisation_id"]):
         raise HTTPException(status_code=403, detail="user not authorized to delete user for this organisation, or tries to delete itselves which is not allowed.")
-    
+
     delete_user_fusion_auth(user_id)
+    # Delete all apikeys after authorization and external user deletion succeeded.
+    delete_consumer.delete_consumer(user_id)
     result_db = db.delete_user(user_id=user_id)
     if not result_db:
         raise HTTPException(status_code=500, detail="deleting user from database went wrong.")
@@ -36,13 +37,14 @@ def delete_user_fusion_auth(email):
     headers = {
         'Authorization': os.getenv("FUSIONAUTH_APIKEY")
     }
-    url = "{}/api/user?email={}".format(base_url_fusionauth, urllib.parse.quote(email))
+    base_url_fusionauth = base_url_fusionauth.rstrip("/")
+    url = "{}/api/user?email={}".format(base_url_fusionauth, urllib.parse.quote(email, safe=""))
     r = requests.get(url, headers=headers)
     if r.status_code != 200:
         raise HTTPException(status_code=404, detail="user doesn't exists in fusionauth")
     
     user_id = r.json()["user"]["id"]
-    url = "{}/api/user/{}?hardDelete=true".format(base_url_fusionauth, user_id)
+    url = "{}/api/user/{}?hardDelete=true".format(base_url_fusionauth, urllib.parse.quote(str(user_id), safe=""))
     r = requests.delete(url, headers=headers)
     if r.status_code != 200:
         raise HTTPException(status_code=404, detail="something went wrong with deleting user from fusionauth")
