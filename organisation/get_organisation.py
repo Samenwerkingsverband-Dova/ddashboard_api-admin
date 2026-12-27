@@ -11,7 +11,7 @@ def is_allowed_to_get_organisation_details_from_other_organisation(acl: acl.ACL)
 def get_organisation(organisation_id: int, acl: acl.ACL):
     if organisation_id == None:
         organisation_id = acl.part_of_organisation
-    if organisation_id != acl.part_of_organisation and not is_allowed_to_get_organisation_details_from_other_organisation:
+    if organisation_id != acl.part_of_organisation and not is_allowed_to_get_organisation_details_from_other_organisation(acl):
         raise HTTPException(status_code=403, detail="user is not allowed to view details of other organisation")
     
     result = db.get_organisation(organisation_id=organisation_id)
